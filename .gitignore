@@ -1,0 +1,16 @@
+﻿# 原始数据与中间文件（运行 scripts/fetch_data.py 可重新下载）
+data-raw/
+*.part
+*.log
+*.err
+
+# 本地 Python 依赖目录
+.pylibs/
+__pycache__/
+*.pyc
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

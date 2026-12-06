@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>城市骑行脉搏 · 共享单车需求分析与智能调度平台</title>
+<meta name="description" content="基于 Citi Bike 2024 全年真实骑行数据的共享单车需求分析、统计检验与智能调度可视化平台">
+<link rel="stylesheet" href="assets/vendor/leaflet.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- ============ 侧栏 ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">◉</div>
+    <div class="brand-text">
+      <strong>骑行脉搏</strong>
+      <span>Bike Pulse Analytics</span>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#overview" class="nav-item active" data-view="overview"><i>01</i><span>总览</span></a>
+    <a href="#time"     class="nav-item" data-view="time"><i>02</i><span>时间规律</span></a>
+    <a href="#space"    class="nav-item" data-view="space"><i>03</i><span>空间格局</span></a>
+    <a href="#lab"      class="nav-item" data-view="lab"><i>04</i><span>统计实验室</span></a>
+    <a href="#forecast" class="nav-item" data-view="forecast"><i>05</i><span>需求预测</span></a>
+    <a href="#dispatch" class="nav-item" data-view="dispatch"><i>06</i><span>智能调度</span></a>
+    <a href="#method"   class="nav-item" data-view="method"><i>07</i><span>方法与数据</span></a>
+  </nav>
+
+  <div class="side-foot">
+    <div class="foot-line"></div>
+    <p>数据来源<br><b>Citi Bike 公开骑行数据</b><br>泽西城 (Jersey City) 子系统 · 2024</p>
+    <p class="mono" id="footMeta">—</p>
+  </div>
+</aside>
+
+<!-- ============ 主体 ============ -->
+<main class="main">
+
+  <!-- ---------- 01 总览 ---------- -->
+  <section class="view active" id="view-overview">
+    <header class="hero">
+      <div class="hero-eyebrow">应用统计 × 人工智能 · 课程大作业</div>
+      <h1>城市<em>骑行</em>脉搏</h1>
+      <p class="hero-sub">
+        一座城市每天有多少辆共享单车被骑走？它们在什么时刻成群结队地涌向同一个方向？
+        本平台用 <b>2024 年全年真实骑行记录</b> 回答这些问题，并把统计检验、回归建模与
+        需求预测直接做成可以动手操作的网页。
+      </p>
+      <div class="hero-tags">
+        <span>真实数据 · 全量全年</span>
+        <span>Welch t 检验</span>
+        <span>K-means 站点聚类</span>
+        <span>对数线性回归</span>
+        <span>浏览器内实时推理</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>全年骑行量走势</h2>
+        <p class="panel-note">柱形为月总量，折线为日均骑行次数 —— 天气与季节共同塑造了这条曲线</p>
+      </div>
+      <div class="chart" id="chartMonthly" style="height:320px"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>一周 × 一天 的骑行密度</h2>
+          <p class="panel-note">颜色越深，该时段平均骑行越多（次/小时）</p>
+        </div>
+        <div class="chart" id="chartHeat" style="height:300px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>单次骑行时长分布</h2>
+          <p class="panel-note">右偏分布：多数行程在 5–15 分钟，长尾来自休闲骑行</p>
+        </div>
+        <div class="chart" id="chartDur" style="height:300px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- 02 时间规律 ---------- -->
+  <section class="view" id="view-time">
+    <div class="view-head">
+      <h2><span class="idx">02</span>时间规律</h2>
+      <p>把一条时间序列拆成「趋势 / 周期 / 残差」，是应用统计理解数据的标准动作。</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>日骑行量序列分解</h2>
+        <p class="panel-note">趋势项用 7 日居中移动平均，季节项为按星期的平均偏离，残差 = 观测 − 趋势 − 季节</p>
+      </div>
+      <div class="chart" id="chartDecomp" style="height:460px"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>24 小时骑行节律</h2>
+          <p class="panel-note">工作日双峰（通勤），周末单峰（午后休闲）—— 这是两套完全不同的出行逻辑</p>
+        </div>
+        <div class="chart" id="chartHourly" style="height:320px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>星期效应</h2>
+          <p class="panel-note">日均骑行次数（误差线为 95% 置信区间）</p>
+        </div>
+        <div class="chart" id="chartDow" style="height:320px"></div>
+      </div>
+    </div>
+
+    <div class="panel insights-panel">
+      <div class="panel-head"><h2>从数据里读出来的三件事</h2></div>
+      <ul class="insight-list" id="timeInsights"></ul>
+    </div>
+  </section>
+
+  <!-- ---------- 03 空间格局 ---------- -->
+  <section class="view" id="view-space">
+    <div class="view-head">
+      <h2><span class="idx">03</span>空间格局</h2>
+      <p>站点不是孤立的点。<b>早高峰流出、晚高峰流入</b> 的「潮汐现象」，决定了调度车该往哪开。</p>
+    </div>
+
+    <div class="panel map-panel">
+      <div class="panel-head">
+        <h2>站点分布与潮汐聚类</h2>
+        <p class="panel-note">
+          点的大小 = 该站总借还量；颜色 = K-means 聚类结果（基于早晚高峰净流量）。
+          连线为最繁忙的 <span id="odCount">—</span> 条 OD 流向。
+        </p>
+      </div>
+      <div class="map-legend" id="mapLegend"></div>
+      <div id="map"></div>
+    </div>
+
+    <div class="cluster-grid" id="clusterCards"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>最繁忙的 12 个站点</h2>
+        <p class="panel-note">净流量 = 晚高峰流入 − 早高峰流入，正值为「早上被骑空、晚上被骑满」的居住型站点</p>
+      </div>
+      <div class="table-wrap"><table class="data-table" id="stationTable"></table></div>
+    </div>
+  </section>
+
+  <!-- ---------- 04 统计实验室 ---------- -->
+  <section class="view" id="view-lab">
+    <div class="view-head">
+      <h2><span class="idx">04</span>统计实验室</h2>
+      <p>不是给结论，而是给你工具。<b>自己选分组、自己设显著性水平</b>，实时跑一次 Welch t 检验。</p>
+    </div>
+
+    <div class="lab-layout">
+      <div class="panel lab-controls">
+        <div class="panel-head"><h2>实验设置</h2></div>
+
+        <label class="ctl-label">比较哪两组？</label>
+        <div class="seg" id="segCompare">
+          <button class="seg-btn active" data-key="weekend">工作日 vs 周末</button>
+          <button class="seg-btn" data-key="rain">无雨 vs 有雨</button>
+          <button class="seg-btn" data-key="member">会员 vs 散客</button>
+        </div>
+
+        <label class="ctl-label">比较什么指标？</label>
+        <div class="seg" id="segMetric">
+          <button class="seg-btn active" data-key="trips">每日骑行量</button>
+          <button class="seg-btn" data-key="dur">单次骑行时长</button>
+        </div>
+
+        <label class="ctl-label">显著性水平 α</label>
+        <div class="seg" id="segAlpha">
+          <button class="seg-btn" data-key="0.01">0.01</button>
+          <button class="seg-btn active" data-key="0.05">0.05</button>
+          <button class="seg-btn" data-key="0.10">0.10</button>
+        </div>
+
+        <div class="ctl-hint">
+          使用 <b>Welch 近似</b>（不假设两组方差相等），并同时给出
+          <b>Mann-Whitney 秩和检验</b> 作为非参数稳健性对照。
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>检验结果</h2>
+          <p class="panel-note" id="labSubtitle">—</p>
+        </div>
+        <div class="lab-result" id="labResult"></div>
+        <div class="chart" id="chartLabDist" style="height:240px"></div>
+        <div class="chart" id="chartLabCI" style="height:150px"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>结论与解读</h2>
+        <p class="panel-note">这段文字随你的设置实时变化</p>
+      </div>
+      <div class="lab-verdict" id="labVerdict"></div>
+    </div>
+  </section>
+
+  <!-- ---------- 05 需求预测 ---------- -->
+  <section class="view" id="view-forecast">
+    <div class="view-head">
+      <h2><span class="idx">05</span>需求预测</h2>
+      <p>在浏览器里直接求解一个<b>对数线性回归模型</b>：改天气、改日子，看预测曲线怎么变。</p>
+    </div>
+
+    <div class="forecast-layout">
+      <div class="panel fc-controls">
+        <div class="panel-head"><h2>情景设置</h2></div>
+
+        <label class="ctl-label">最高气温 <b id="vTemp">24°C</b></label>
+        <input type="range" id="rngTemp" min="-5" max="40" value="24" step="1">
+        <div class="range-ends"><span>-5°C</span><span>40°C</span></div>
+
+        <label class="ctl-label">降水量 <b id="vRain">0 mm</b></label>
+        <input type="range" id="rngRain" min="0" max="40" value="0" step="1">
+        <div class="range-ends"><span>0</span><span>40mm</span></div>
+
+        <label class="ctl-label">日期类型</label>
+        <div class="seg" id="segDay">
+          <button class="seg-btn active" data-key="weekday">工作日</button>
+          <button class="seg-btn" data-key="weekend">周末</button>
+        </div>
+
+        <label class="ctl-label">月份（捕捉季节趋势）</label>
+        <input type="range" id="rngMonth" min="1" max="12" value="7" step="1">
+        <div class="range-ends"><span>1 月</span><span>12 月</span></div>
+
+        <div class="ctl-hint" id="fcHint">—</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>预测的 24 小时需求曲线</h2>
+          <p class="panel-note">阴影为 95% 预测区间（基于回归残差方差）</p>
+        </div>
+        <div class="fc-summary" id="fcSummary"></div>
+        <div class="chart" id="chartForecast" style="height:340px"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>模型变量与系数</h2>
+          <p class="panel-note">因变量为 ln(1 + 日骑行量)，系数可近似读作百分比影响</p>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="coefTable"></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>模型表现</h2>
+          <p class="panel-note">留出法评估（按时间切分：前 9 个月训练，后 3 个月测试）</p>
+        </div>
+        <div class="metric-grid" id="metricGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- 06 智能调度 ---------- -->
+  <section class="view" id="view-dispatch">
+    <div class="view-head">
+      <h2><span class="idx">06</span>智能调度</h2>
+      <p>统计结论只有变成动作才有价值：<b>哪几个站点、几点、搬多少辆车</b>。</p>
+    </div>
+
+    <div class="dispatch-hero" id="dispatchHero"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>潮汐站点调度清单</h2>
+        <p class="panel-note">净流量绝对值越大，越需要人工干预</p>
+      </div>
+      <div class="chart" id="chartTidal" style="height:420px"></div>
+    </div>
+
+    <div class="panel ai-panel">
+      <div class="panel-head">
+        <h2>AI 调度建议书</h2>
+        <p class="panel-note">由统计结果驱动的模板引擎生成（可将同样的结构化输入交给大模型改写）</p>
+      </div>
+      <div class="ai-doc" id="aiDoc"></div>
+      <button class="btn" id="btnRegen">重新生成调度方案</button>
+    </div>
+  </section>
+
+  <!-- ---------- 07 方法与数据 ---------- -->
+  <section class="view" id="view-method">
+    <div class="view-head">
+      <h2><span class="idx">07</span>方法与数据</h2>
+      <p>一个诚实的分析，应该把「数据从哪来、方法怎么用、结论有何局限」写清楚。</p>
+    </div>
+
+    <div class="method-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>数据来源</h2></div>
+        <div class="prose">
+          <p><b>骑行记录：</b>Citi Bike 官方公开数据（<span class="mono">s3.amazonaws.com/tripdata</span>），
+             泽西城（Jersey City / Hoboken）子系统 2024 年 1–12 月全部行程。</p>
+          <p><b>气象数据：</b>NOAA GHCN-Daily 中央公园站（USW00094728）日最高/最低气温、降水、降雪、最大风速。</p>
+          <p><b>处理：</b>剔除时长 ≤ 0、&gt; 6 小时、坐标缺失的异常记录；站点按坐标聚合去重。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>方法清单</h2></div>
+        <div class="prose">
+          <ol class="method-list">
+            <li><b>描述统计</b>：分位数、偏度、分布直方图</li>
+            <li><b>时间序列分解</b>：移动平均趋势 + 星期季节项</li>
+            <li><b>假设检验</b>：Welch t 检验 + Mann-Whitney U 对照</li>
+            <li><b>效应量</b>：Cohen's d 与差值的 95% 置信区间</li>
+            <li><b>聚类</b>：K-means（早晚高峰净流量二维特征）</li>
+            <li><b>回归</b>：对数线性模型 ln(1+y)，含残差诊断</li>
+            <li><b>预测</b>：日总量回归 × 小时分布，输出预测区间</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>局限与改进</h2></div>
+        <div class="prose">
+          <p>① 只覆盖一个城市子系统，结论不能直接外推到其他城市；</p>
+          <p>② 缺少站点容量（桩位数）数据，调度量是「需求差」而非「真实缺口」；</p>
+          <p>③ 回归假定误差同方差，计数数据的过度离散更适合负二项模型；</p>
+          <p>④ 当前预测为静态模型，未纳入实时库存与突发事件。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>技术栈</h2></div>
+        <div class="prose">
+          <p>纯静态前端（HTML / CSS / 原生 JS），图表 ECharts，地图 Leaflet + OpenStreetMap，
+             数据预处理 Python（pandas / scipy / scikit-learn / statsmodels）。</p>
+          <p>所有统计量均在浏览器端实时计算，不依赖后端服务，可直接部署于 GitHub Pages。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <span>城市骑行脉搏 · Bike Pulse Analytics</span>
+    <span class="mono" id="footStamp">—</span>
+  </footer>
+</main>
+
+<script src="assets/vendor/echarts.min.js"></script>
+<script src="assets/vendor/leaflet.js"></script>
+<!-- 内联数据：直接双击 index.html（file://）也能正常显示，无需本地服务器 -->
+<script src="data/site.js"></script>
+<script src="assets/js/stats.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
