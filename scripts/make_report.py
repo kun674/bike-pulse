@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 make_report.py — 基于课程模板生成《实验报告》与《AI 交互记录》
 用法: PYTHONPATH=../.pylibs python scripts/make_report.py
@@ -177,9 +177,9 @@ def build(doc):
     # 封面
     lines = {
         9: ('实验名称：', '城市骑行脉搏：共享单车需求分析与智能调度可视化平台'),
-        10: ('学    号：', '【请填写学号】'),
-        11: ('姓    名：', '【请填写姓名】'),
-        12: ('班    级：', '【请填写班级】'),
+        10: ('学    号：', '26020040206'),
+        11: ('姓    名：', '余佳珅'),
+        12: ('班    级：', '应统三班'),
         13: ('成果链接：', SITE_URL),
     }
     for idx, (label, value) in lines.items():
@@ -592,6 +592,12 @@ def build_log(doc):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run('作品：城市骑行脉搏 —— 共享单车需求分析与智能调度可视化平台')
+    set_cn_font(r, '宋体', 'Times New Roman', 11)
+    r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run('姓名：余佳珅　　学号：26020040206　　班级：应统三班')
     set_cn_font(r, '宋体', 'Times New Roman', 11)
     r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 
